@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0c1014"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Vidora"><title>Vidora – Offline Video Player</title>
+<style>
+:root{box-sizing:border-box;--bg:#eef1f4;--card:#fff;--tx:#11161c;--mu:#66707c;--ac:#0a9d86;--bd:#dde2e8;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1014;--card:#151b21;--tx:#edf1f5;--mu:#8d98a5;--ac:#2fd0b5;--bd:#232b33}}
+:root[data-theme="dark"]{--bg:#0c1014;--card:#151b21;--tx:#edf1f5;--mu:#8d98a5;--ac:#2fd0b5;--bd:#232b33}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+header{display:flex;align-items:center;gap:12px;padding:18px 16px 8px;max-width:760px;margin:auto}
+h1{font-size:26px;margin:0;font-weight:800;letter-spacing:-.02em;flex:1}
+.add{background:var(--ac);color:#041512;font-weight:700;padding:10px 16px;border-radius:12px}
+.wrap{max-width:760px;margin:auto;padding:0 16px 40px}
+.search{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;margin:8px 0 14px}
+.meta{color:var(--mu);font-size:13px;margin:0 2px 10px}
+.list{display:grid;gap:10px}
+.item{display:flex;gap:12px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:8px;align-items:center;text-align:left;width:100%}
+.th{width:116px;aspect-ratio:16/9;border-radius:9px;background:#1b232b center/cover;position:relative;flex:none;overflow:hidden}
+.th i{position:absolute;right:5px;bottom:5px;background:#000b;color:#fff;font-size:11px;font-style:normal;padding:1px 6px;border-radius:5px}
+.th b{position:absolute;left:0;bottom:0;height:3px;background:var(--ac)}
+.nm{font-weight:650;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.sub{color:var(--mu);font-size:13px}
+.info{flex:1;min-width:0}
+.del{color:var(--mu);padding:10px;border-radius:10px;font-size:20px}
+.empty{text-align:center;padding:60px 20px;color:var(--mu)}
+.empty h2{color:var(--tx);margin:0 0 6px}
+#pl{position:fixed;inset:0;background:#000;z-index:20;display:none;color:#fff;overflow:hidden;user-select:none;-webkit-user-select:none}
+#pl.on{display:block}
+#st{position:absolute;inset:0;touch-action:none;transform-origin:50% 50%}
+#v{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+.bar{position:absolute;left:0;right:0;padding:12px 14px;display:flex;align-items:center;gap:10px;background:linear-gradient(#000c,#0000);transition:opacity .2s}
+.bar.b{bottom:0;flex-direction:column;align-items:stretch;background:linear-gradient(#0000,#000d);padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+.bar.t{top:0;padding-top:calc(12px + env(safe-area-inset-top,0px))}
+.hide .bar,.hide .mid{opacity:0;pointer-events:none}
+.ttl{flex:1;font-weight:650;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ib{min-width:44px;height:44px;border-radius:50%;background:#ffffff1f;display:grid;place-items:center;font-weight:700;font-size:15px;padding:0 10px}
+.mid{position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);display:flex;justify-content:center;align-items:center;gap:26px;transition:opacity .2s;pointer-events:none}
+.mid .ib{pointer-events:auto;min-width:56px;height:56px;background:#0008}
+.mid .pp{min-width:76px;height:76px;background:var(--ac);color:#041512}
+.row{display:flex;align-items:center;gap:10px}
+input[type=range]{flex:1;accent-color:var(--ac);height:28px;min-width:0}
+.tm{font-size:13px;font-variant-numeric:tabular-nums;min-width:44px;text-align:center}
+.zl{min-width:48px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;font-size:14px}
+.pill{font-size:13px;font-weight:700}
+.toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);background:#000a;padding:6px 14px;border-radius:20px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+svg{width:22px;height:22px;fill:currentColor;display:block}
+</style></head><body>
+<header><h1>Vidora</h1><button class="add" id="add">Add videos</button></header>
+<div class="wrap">
+<input class="search" id="q" type="search" placeholder="Search your videos" aria-label="Search your videos">
+<p class="meta" id="meta"></p><div class="list" id="list"></div></div>
+<input type="file" id="file" accept="video/*,.mkv,.avi,.mov,.mp4,.m4v,.webm" multiple hidden>
+
+<div id="pl" role="dialog" aria-label="Video player">
+ <div id="st"><video id="v" playsinline webkit-playsinline preload="metadata"></video></div>
+ <div class="bar t"><button class="ib" id="bk" aria-label="Back to library"><svg viewBox="0 0 24 24"><path d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z"/></svg></button><div class="ttl" id="tt"></div><button class="ib pill" id="fit" aria-label="Fit or fill">Fit</button></div>
+ <div class="mid"><button class="ib" id="b10" aria-label="Back 10 seconds">−10</button><button class="ib pp" id="pp" aria-label="Play or pause"></button><button class="ib" id="f10" aria-label="Forward 10 seconds">+10</button></div>
+ <div class="toast" id="ts"></div>
+ <div class="bar b">
+  <div class="row"><span class="tm" id="cu">0:00</span><input type="range" id="sk" min="0" max="1000" value="0" aria-label="Seek"><span class="tm" id="du">0:00</span></div>
+  <div class="row"><button class="ib" id="zo" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 11h14v2H5z"/></svg></button><input type="range" id="zs" min="1" max="6" step="0.05" value="1" aria-label="Zoom level"><button class="ib" id="zi" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button><span class="zl" id="zl">1.0×</span><button class="ib pill" id="rs" aria-label="Reset zoom">Reset</button><button class="ib pill" id="sp" aria-label="Playback speed">1×</button><button class="ib" id="fs" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M5 5h5v2H7v3H5zm9 0h5v5h-2V7h-3zM5 14h2v3h3v2H5zm12 0h2v5h-5v-2h3z"/></svg></button></div>
+ </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+let db=null,items=[],cur=null,url=null,saveT=0,hideT;
+const PLAY='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',PAUSE='<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
+const fmt=t=>{if(!isFinite(t))return"0:00";t=Math.floor(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return(h?h+":"+String(m).padStart(2,"0"):m)+":"+String(s).padStart(2,"0")};
+const mb=n=>n>1e9?(n/1e9).toFixed(2)+" GB":(n/1e6).toFixed(0)+" MB";
+function openDB(){return new Promise((res,rej)=>{try{const r=indexedDB.open("vidora",1);r.onupgradeneeded=()=>r.result.createObjectStore("v",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+function dbDo(mode,fn){return new Promise(res=>{if(!db)return res();try{const t=db.transaction("v",mode);const q=fn(t.objectStore("v"));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>res()}catch(e){res()}})}
+async function init(){try{db=await openDB();items=(await dbDo("readonly",s=>s.getAll()))||[];try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}catch(e){db=null}render()}
+function render(){
+ const q=$("#q").value.trim().toLowerCase(),L=$("#list");L.textContent="";
+ const rows=items.filter(i=>i.name.toLowerCase().includes(q)).sort((a,b)=>b.added-a.added);
+ const tot=items.reduce((a,i)=>a+i.size,0);
+ $("#meta").textContent=items.length?items.length+" video"+(items.length>1?"s":"")+" saved on this device ("+mb(tot)+")":"";
+ if(!rows.length){const e=document.createElement("div");e.className="empty";e.innerHTML="<h2></h2><p></p>";e.querySelector("h2").textContent=items.length?"No matches":"No videos yet";e.querySelector("p").textContent=items.length?"Try a different search.":"Tap Add videos, pick files from your phone, and they’ll play offline.";L.append(e);return}
+ rows.forEach(i=>{
+  const b=document.createElement("div");b.className="item";
+  const pct=i.dur?Math.min(100,i.pos/i.dur*100):0;
+  b.innerHTML='<button class="th" aria-label="Play"><i></i><b></b></button><div class="info"><div class="nm"></div><div class="sub"></div></div><button class="del" aria-label="Delete video">✕</button>';
+  const th=b.querySelector(".th");if(i.thumb)th.style.backgroundImage="url("+i.thumb+")";
+  th.querySelector("i").textContent=fmt(i.dur);th.querySelector("b").style.width=pct+"%";
+  b.querySelector(".nm").textContent=i.name;b.querySelector(".sub").textContent=mb(i.size)+(pct>2?" · "+Math.round(pct)+"% watched":"");
+  b.querySelector(".info").onclick=th.onclick=()=>play(i);
+  b.querySelector(".del").onclick=async()=>{if(confirm("Delete “"+i.name+"” from this app?")){items=items.filter(x=>x!==i);await dbDo("readwrite",s=>s.delete(i.id));render()}};
+  L.append(b)})}
+function probe(file){return new Promise(res=>{const v=document.createElement("video"),u=URL.createObjectURL(file);let done=0;
+ const fin=(d,t)=>{if(done)return;done=1;URL.revokeObjectURL(u);res({dur:d||0,thumb:t||""})};
+ v.muted=true;v.preload="metadata";v.src=u;setTimeout(()=>fin(v.duration),5000);v.onerror=()=>fin();
+ v.onloadedmetadata=()=>{v.currentTime=Math.min(2,(v.duration||2)*.1)};
+ v.onseeked=()=>{try{const c=document.createElement("canvas");c.width=320;c.height=180;const x=c.getContext("2d");x.fillStyle="#000";x.fillRect(0,0,320,180);const r=Math.min(320/v.videoWidth,180/v.videoHeight),w=v.videoWidth*r,h=v.videoHeight*r;x.drawImage(v,(320-w)/2,(180-h)/2,w,h);fin(v.duration,c.toDataURL("image/jpeg",.6))}catch(e){fin(v.duration)}}})}
+$("#add").onclick=()=>$("#file").click();
+$("#file").onchange=async e=>{
+ for(const f of e.target.files){const p=await probe(f);
+  const it={id:Date.now()+Math.random(),name:f.name.replace(/\.[^.]+$/,""),size:f.size,blob:f,dur:p.dur,thumb:p.thumb,pos:0,added:Date.now()};
+  items.push(it);await dbDo("readwrite",s=>s.put(it));render()}
+ e.target.value=""};
+$("#q").oninput=render;
+
+/* player */
+const v=$("#v"),st=$("#st"),pl=$("#pl");
+let z=1,px=0,py=0,fill=false;
+function clamp(){const mx=(z-1)*st.clientWidth/2,my=(z-1)*st.clientHeight/2;px=Math.max(-mx,Math.min(mx,px));py=Math.max(-my,Math.min(my,py))}
+function apply(){if(z<=1.001){z=1;px=py=0}clamp();st.style.transform="translate("+px+"px,"+py+"px) scale("+z+")";$("#zl").textContent=z.toFixed(1)+"×";$("#zs").value=z}
+function zoomAt(nz,cx,cy){nz=Math.max(1,Math.min(6,nz));const r=st.parentElement.getBoundingClientRect(),dx=cx-(r.left+r.width/2),dy=cy-(r.top+r.height/2),k=nz/z;px=dx-(dx-px)*k;py=dy-(dy-py)*k;z=nz;apply()}
+const mid=()=>{const r=pl.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+function toast(t){const e=$("#ts");e.textContent=t;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),900)}
+function play(i){cur=i;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(i.blob);v.src=url;$("#tt").textContent=i.name;z=1;apply();v.playbackRate=1;$("#sp").textContent="1×";pl.classList.add("on");document.documentElement.style.overflow="hidden";
+ v.onloadedmetadata=()=>{if(i.pos>5&&i.pos<v.duration-5)v.currentTime=i.pos;$("#du").textContent=fmt(v.duration)};
+ v.play().catch(()=>{});poke()}
+function close(){savePos(true);v.pause();v.removeAttribute("src");v.load();pl.classList.remove("on");document.documentElement.style.overflow="";if(document.fullscreenElement)document.exitFullscreen();render()}
+function savePos(f){if(!cur)return;cur.pos=v.currentTime||0;if(!cur.dur&&v.duration)cur.dur=v.duration;const n=Date.now();if(f||n-saveT>4000){saveT=n;dbDo("readwrite",s=>s.put(cur))}}
+function poke(){pl.classList.remove("hide");clearTimeout(hideT);if(!v.paused)hideT=setTimeout(()=>pl.classList.add("hide"),3000)}
+v.onplay=v.onpause=()=>{$("#pp").innerHTML=v.paused?PLAY:PAUSE;poke()};
+v.ontimeupdate=()=>{$("#cu").textContent=fmt(v.currentTime);if(v.duration)$("#sk").value=v.currentTime/v.duration*1000;savePos()};
+v.onended=()=>{pl.classList.remove("hide")};
+$("#sk").oninput=e=>{if(v.duration)v.currentTime=e.target.value/1000*v.duration;poke()};
+const tg=()=>v.paused?v.play():v.pause();
+$("#pp").onclick=tg;$("#b10").onclick=()=>{v.currentTime-=10;poke()};$("#f10").onclick=()=>{v.currentTime+=10;poke()};
+$("#bk").onclick=close;
+$("#zi").onclick=()=>{const[a,b]=mid();zoomAt(z+.5,a,b);poke()};
+$("#zo").onclick=()=>{const[a,b]=mid();zoomAt(z-.5,a,b);poke()};
+$("#zs").oninput=e=>{const[a,b]=mid();zoomAt(+e.target.value,a,b);poke()};
+$("#rs").onclick=()=>{z=1;apply();poke()};
+$("#fit").onclick=()=>{fill=!fill;v.style.objectFit=fill?"cover":"contain";$("#fit").textContent=fill?"Fill":"Fit";poke()};
+$("#sp").onclick=()=>{const s=[1,1.25,1.5,2,.5,.75],n=s[(s.indexOf(v.playbackRate)+1)%s.length];v.playbackRate=n;$("#sp").textContent=n+"×";poke()};
+$("#fs").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():(pl.requestFullscreen||pl.webkitRequestFullscreen).call(pl)}catch(e){}};
+/* gestures: pinch, drag-pan, double-tap, wheel */
+const P=new Map();let pd=0,tapT=0,moved=0,t0=0;
+st.addEventListener("pointerdown",e=>{st.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);moved=0;t0=Date.now();if(P.size==2){const a=[...P.values()];pd=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}});
+st.addEventListener("pointermove",e=>{if(!P.has(e.pointerId))return;const o=P.get(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(e.clientX-o[0])+Math.abs(e.clientY-o[1]);
+ if(P.size==2){const a=[...P.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(pd)zoomAt(z*d/pd,(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2);pd=d}
+ else if(P.size==1&&z>1){px+=e.clientX-o[0];py+=e.clientY-o[1];apply()}});
+const up=e=>{const was=P.size;P.delete(e.pointerId);pd=0;
+ if(was==1&&moved<8&&Date.now()-t0<300){const n=Date.now();if(n-tapT<320){tapT=0;z>1?(z=1,apply()):zoomAt(2.5,e.clientX,e.clientY);toast(z.toFixed(1)+"×")}else{tapT=n;setTimeout(()=>{if(tapT==n){pl.classList.contains("hide")?poke():(v.paused?poke():pl.classList.add("hide"))}},330)}}};
+st.addEventListener("pointerup",up);st.addEventListener("pointercancel",e=>{P.delete(e.pointerId);pd=0});
+pl.addEventListener("wheel",e=>{e.preventDefault();zoomAt(z*(e.deltaY<0?1.12:.89),e.clientX,e.clientY)},{passive:false});
+document.addEventListener("keydown",e=>{if(!pl.classList.contains("on"))return;const k=e.key;
+ if(k==" "){e.preventDefault();tg()}else if(k=="ArrowRight")v.currentTime+=10;else if(k=="ArrowLeft")v.currentTime-=10;
+ else if(k=="+"||k=="=")$("#zi").click();else if(k=="-")$("#zo").click();else if(k=="0")$("#rs").click();else if(k=="Escape")close();poke()});
+$("#pp").innerHTML=PLAY;
+init();
+if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+</script></body></html>
